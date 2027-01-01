@@ -1,2 +1,72 @@
-# photocraft-bn-intelligente
-Bianco e nero intelligente per PhotoCraft
+# BN Intelligente per PhotoCraft
+
+Plug-in che converte le foto in bianco e nero dentro [PhotoCraft](https://github.com/storytold/photocraft). Scegli un profilo e i cursori si impostano sulla tua foto, in base a ombre, mezzitoni, luci, colori e dati di scatto. Poi li ritocchi come vuoi.
+
+*English: a black-and-white plug-in for PhotoCraft. Pick a look and the sliders are set for your photo from its tones and EXIF data; then fine-tune them. The interface is in Italian. Install with the commands below.*
+
+## Installazione
+
+Serve [PhotoCraft](https://getartcraft.com/apps/photocraft) 0.25 o successivo. Apri il terminale e incolla una riga.
+
+**Windows** (PowerShell)
+
+```powershell
+irm https://raw.githubusercontent.com/GiuseppeSiragusa/photocraft-bn-intelligente/main/install.ps1 | iex
+```
+
+**macOS e Linux**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/GiuseppeSiragusa/photocraft-bn-intelligente/main/install.sh | sh
+```
+
+L'installatore trova PhotoCraft, aggiunge il filtro e crea l'icona **PhotoCraft BN**. Se manca Node.js, ne scarica una copia da nodejs.org usata solo da questo programma. Non servono permessi di amministratore. Per aggiornare, ripeti la stessa riga.
+
+Su Windows puoi anche scaricare lo ZIP (*Code > Download ZIP*), estrarlo e fare doppio clic su `Installa.cmd`.
+
+## Uso
+
+1. Apri PhotoCraft dall'icona **PhotoCraft BN**: sul Desktop e nel menu Start in Windows, in *Applicazioni* della tua cartella Inizio su macOS, nel menu delle applicazioni su Linux.
+2. Apri una foto a colori.
+3. Menu **Filtro**, tra i plug-in: **Bianco e nero intelligente…**
+4. Scegli un profilo alla voce **consiglio**: i cursori si spostano sui valori calcolati.
+5. Ritocca i cursori e premi OK.
+
+Per un risultato modificabile anche dopo, usa le azioni **BN Intelligente** nel pannello Azioni: creano un filtro avanzato, che si riapre con un doppio clic.
+
+| Profilo | Risultato |
+|---|---|
+| automatico | sceglie in base alla foto |
+| ritratto classico | neri pieni, pelle a metà scala, luci nitide |
+| ritratto drammatico | sfondo quasi nero, il volto emerge dalla luce |
+| ritratto luminoso | sfondo chiaro e pelle luminosa |
+| paesaggio | cieli e nuvole in rilievo |
+| notte | atmosfera scura, attenzione al rumore |
+
+**Se i cursori non si spostano**, PhotoCraft è stato aperto dalla sua icona normale: chiudilo e usa **PhotoCraft BN**. Con l'icona normale ogni profilo cambia comunque la foto, ma con valori uguali per tutte; i cursori restano fermi e servono a correggerlo.
+
+## Come funziona
+
+Un plug-in di PhotoCraft non può leggere da solo l'intera foto e i metadati. L'icona avvia quindi PhotoCraft insieme a un piccolo assistente, che fa i calcoli e si chiude con lui. Il collegamento usa il [protocollo di controllo](https://github.com/storytold/photocraft/blob/main/docs/control-protocol.md) di PhotoCraft, solo su `127.0.0.1` e con una chiave nuova a ogni avvio. Le foto restano sul computer.
+
+L'installatore modifica due voci delle preferenze di PhotoCraft (la cartella dei plug-in) e ne salva prima una copia.
+
+I tre ritratti sono tarati sulle statistiche dei toni di 76 foto della galleria ArtPhotoLimited. Nessuna foto è inclusa.
+
+## Casi particolari
+
+- **PhotoCraft in una cartella insolita**: indica il programma con `PHOTOCRAFT_BIN` prima di installare.
+- **Linux**: pacchetti, tarball, AppImage e Flatpak. Per l'AppImage, rendila eseguibile e tienila in `~/Applications`, `~/Downloads` o `~/.local/bin`.
+- **Disinstallare**, Windows: `$env:BN_DISINSTALLA=1; irm https://raw.githubusercontent.com/GiuseppeSiragusa/photocraft-bn-intelligente/main/install.ps1 | iex`
+- **Disinstallare**, macOS e Linux: `curl -fsSL https://raw.githubusercontent.com/GiuseppeSiragusa/photocraft-bn-intelligente/main/install.sh | sh -s -- --disinstalla`
+
+## Sviluppo
+
+```sh
+npm run build            # ricompila il plug-in da plugin/filtro.wat
+npm test                 # calcoli e filtro
+npm run test:photocraft  # prove con PhotoCraft vero
+npm run pagina           # pagina nel browser, alternativa al filtro
+```
+
+Progetto indipendente, non affiliato a PhotoCraft. Licenza [MIT](LICENSE).

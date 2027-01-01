@@ -1,0 +1,86 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BN Intelligente</title>
+<style>
+:root{color-scheme:dark;--bg:#1b1b1b;--p:#252525;--l:#3a3a3a;--t:#ececec;--d:#a9a9a9;--a:#e8b04a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--t);font:14px/1.45 "Segoe UI",system-ui,sans-serif;height:100vh;display:grid;grid-template-columns:1fr 360px}
+main{display:flex;flex-direction:column;min-width:0;min-height:0}
+#scena{flex:1;min-height:0;display:grid;place-items:center;padding:20px;position:relative}
+#vista{max-width:100%;max-height:100%;min-width:0;min-height:0;object-fit:contain}
+#vuoto{border:1px dashed #666;border-radius:8px;padding:56px 40px;text-align:center;max-width:460px;cursor:pointer}
+#vuoto h1{font-size:22px;font-weight:600;margin:0 0 8px}#vuoto p{margin:0;color:var(--d)}
+.su #vuoto,#vuoto:hover{border-color:var(--a)}
+footer{display:flex;gap:8px;align-items:center;padding:12px 20px;border-top:1px solid var(--l);flex-wrap:wrap}
+#stato{flex:1;min-width:180px;color:var(--d)}#stato.err{color:#ff9a8a}
+button{font:inherit;color:var(--t);background:#333;border:1px solid #4a4a4a;border-radius:6px;padding:7px 12px;cursor:pointer}
+button:hover{background:#3d3d3d}button:disabled{opacity:.45;cursor:default}button.ok{background:var(--a);border-color:var(--a);color:#1b1b1b;font-weight:600}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+aside{background:var(--p);border-left:1px solid var(--l);overflow-y:auto;padding:18px}
+h2{font-size:14px;font-weight:600;margin:22px 0 8px}h2:first-child{margin-top:0}
+#isto{width:100%;height:90px;display:block;background:#1b1b1b;border-radius:4px}
+.zone{display:grid;grid-template-columns:1fr 2fr 1fr;text-align:center;font-size:12px;color:var(--d);margin-top:4px}
+#dati{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:10px 0 0}#dati dt{color:var(--d)}#dati dd{margin:0}
+#ltipo{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;color:var(--d)}select{font:inherit;color:var(--t);background:#333;border:1px solid #4a4a4a;border-radius:6px;padding:4px 8px}
+#scelte{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#scelte button{padding:4px;text-align:left;font-size:12px;line-height:1.25}#scelte button[aria-pressed=true]{border-color:var(--a);box-shadow:0 0 0 1px var(--a)}
+#scelte canvas{width:100%;aspect-ratio:3/2;object-fit:cover;display:block;border-radius:3px;margin-bottom:5px}#scelte small{color:var(--a);display:block}
+ul{margin:10px 0 0;padding-left:18px}li{margin:4px 0}
+.cur{display:grid;grid-template-columns:78px 1fr 38px;gap:8px;align-items:center;margin:5px 0}.cur output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--a);margin:0}
+@media(max-width:820px){body{grid-template-columns:1fr;height:auto}#scena{height:60vh;flex:none}aside{border:0}}
+</style>
+<main><div id="scena"><div id="vuoto" role="button" tabindex="0"><h1>Trascina qui una foto</h1><p>oppure fai clic per sceglierla. Leggo toni e dati di scatto e propongo tre conversioni in bianco e nero.</p></div><canvas id="vista" hidden></canvas></div>
+<footer><span id="stato" role="status"></span><span id="azioni" hidden><button id="altra">Altra foto</button> <button id="orig">Tieni premuto: originale</button> <button data-f="jpg">Salva JPG</button> <button data-f="tif">Salva TIFF</button> <button class="ok" data-f="pcraft">Apri in PhotoCraft</button></span></footer></main>
+<aside id="lato" hidden><h2>Toni della foto</h2><canvas id="isto" width="640" height="180"></canvas><div class="zone"><span id="zo"></span><span id="zm"></span><span id="zl"></span></div><dl id="dati"></dl>
+<h2>Conversioni consigliate</h2><label id="ltipo">Tipo di foto <select id="tipo"><option value="">Automatico</option><option value="ritratto">Ritratto</option><option value="paesaggio">Paesaggio</option><option value="notte">Notte</option><option value="generica">Altro</option></select></label><div id="scelte"></div><ul id="perche"></ul><h2>Colori</h2><div id="colori"></div><h2>Toni</h2><div id="toni"></div><h2>Finitura</h2><div id="fin"></div></aside>
+<input id="file" type="file" accept="image/*,.psd,.pcraft,.dng,.cr2,.cr3,.nef,.arw,.raf,.orf,.rw2" hidden>
+<script type="module">
+import { consiglia } from '/analisi.mjs'; import { creaMotore } from '/motore.mjs';
+const $ = s => document.querySelector(s), motore = await creaMotore(await (await fetch('/filtro.wasm')).arrayBuffer());
+const vista = $('#vista'), cx = vista.getContext('2d'); let img, id, camera, mini, val = {}, atteso = false, occupato = false;
+const stato = (t, e) => { $('#stato').textContent = t; $('#stato').className = e ? 'err' : ''; };
+const api = async (u, o) => { const r = await fetch(u, { method: 'POST', ...o }), j = await r.json(); if (!r.ok) throw new Error(j.errore); return j; };
+const gruppi = { '#colori': ['rossi', 'gialli', 'verdi', 'ciani', 'blu', 'magenta'], '#toni': ['ombre', 'mezzitoni', 'luci', 'contrasto', 'nero', 'bianco'], '#fin': ['grana', 'viraggio'] }, cur = {};
+for (const [g, l] of Object.entries(gruppi)) for (const k of l) {
+  const s = motore.manifest.params[k], r = document.createElement('label'); r.className = 'cur';
+  r.innerHTML = `<span>${k[0].toUpperCase() + k.slice(1)}</span><input type="range" min="${s.min}" max="${s.max}"><output></output>`; $(g).append(r);
+  cur[k] = r; r.querySelector('input').oninput = e => { val[k] = +e.target.value; r.querySelector('output').value = val[k]; segna(); disegna(); };
+}
+const segna = i => document.querySelectorAll('#scelte button').forEach((b, n) => b.setAttribute('aria-pressed', n === i));
+const disegna = () => { if (atteso) return; atteso = true; requestAnimationFrame(() => { atteso = false; cx.putImageData(new ImageData(motore.applica(img.data, img.width, img.height, val), img.width, img.height), 0, 0); }); };
+function usa(v, i) { val = { ...v }; for (const k in cur) { cur[k].querySelector('input').value = val[k]; cur[k].querySelector('output').value = val[k]; } segna(i); disegna(); }
+function istogramma(t) {
+  const c = $('#isto'), g = c.getContext('2d'), m = Math.max(...[...t.hist].slice(2, 254), 1); g.clearRect(0, 0, 640, 180);
+  g.fillStyle = '#2b2b2b'; g.fillRect(160, 0, 320, 180); g.fillStyle = '#d0d0d0'; t.hist.forEach((v, i) => { const h = Math.min(1, Math.sqrt(v / m)) * 176; g.fillRect(i * 2.5, 180 - h, 2.6, h); });
+  const p = x => Math.round(x * 100) + '%'; $('#zo').textContent = 'Ombre ' + p(t.ombre); $('#zm').textContent = 'Mezzitoni ' + p(t.mezzi); $('#zl').textContent = 'Luci ' + p(t.luci);
+}
+function proponi() {
+  const c = consiglia(img.data, camera, $('#tipo').value), w = mini.width, h = mini.height; istogramma(c.toni);
+  $('#scelte').replaceChildren(...c.scelte.map((s, i) => { const e = document.createElement('button'), k = document.createElement('canvas'); k.width = w; k.height = h; k.getContext('2d').putImageData(new ImageData(motore.applica(mini.data, w, h, s.valori), w, h), 0, 0);
+    e.append(k); if (!i) { const z = document.createElement('small'); z.textContent = 'Consigliata'; e.append(z); } e.append(s.nome); e.title = s.dice; e.onclick = () => usa(s.valori, i); return e; }));
+  $('#perche').replaceChildren(...c.perche.map(t => { const l = document.createElement('li'); l.textContent = t; return l; }));
+  usa(c.scelte[0].valori, 0);
+}
+$('#tipo').onchange = proponi;
+async function apri(f) {
+  if (!f || occupato) return; occupato = true; stato('Leggo la foto con PhotoCraft…');
+  try {
+    const r = await api('/foto', { body: f, headers: { 'x-nome': encodeURIComponent(f.name) } });
+    const b = await createImageBitmap(await (await fetch('/anteprima/' + r.id)).blob()); id = r.id;
+    vista.width = b.width; vista.height = b.height; cx.drawImage(b, 0, 0); img = cx.getImageData(0, 0, b.width, b.height);
+    camera = r.camera; $('#tipo').value = '';
+    const et = { make: 'Marca', model: 'Fotocamera', lens: 'Obiettivo', iso: 'ISO', exposure: 'Tempo', fNumber: 'Diaframma', focalLength: 'Focale', dateTaken: 'Scattata' };
+    const righe = Object.entries(et).filter(([k]) => r.camera[k] != null).map(([k, n]) => [n, r.camera[k]]); righe.push(['Dimensioni', `${r.larghezza} × ${r.altezza}`]);
+    $('#dati').replaceChildren(...righe.flatMap(([a, v]) => { const x = document.createElement('dt'), y = document.createElement('dd'); x.textContent = a; y.textContent = v; return [x, y]; }));
+    const w = 240, h = Math.max(1, Math.round(w * b.height / b.width)), m = new OffscreenCanvas(w, h).getContext('2d'); m.drawImage(b, 0, 0, w, h); mini = m.getImageData(0, 0, w, h); proponi();
+    $('#vuoto').hidden = true; vista.hidden = $('#lato').hidden = $('#azioni').hidden = false; stato(f.name);
+  } catch (e) { stato('Non riesco ad aprire la foto: ' + e.message, 1); } finally { occupato = false; $('#file').value = ''; }
+}
+document.querySelectorAll('[data-f]').forEach(b => b.onclick = async () => {
+  if (occupato) return; occupato = true; stato('PhotoCraft sta convertendo la foto a piena risoluzione…');
+  try { const r = await api('/salva', { body: JSON.stringify({ id, valori: val, formato: b.dataset.f }) }); if (b.dataset.f === 'pcraft') await api('/apri', { body: JSON.stringify({ file: r.file }) }); stato(`Salvata: ${r.file} nella cartella risultati`); }
+  catch (e) { stato('Salvataggio non riuscito: ' + e.message, 1); } finally { occupato = false; }
+});
+const o = $('#orig'), mostra = () => img && cx.putImageData(img, 0, 0); o.onpointerdown = mostra; o.onpointerup = o.onpointerleave = () => img && disegna(); o.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') mostra(); }; o.onkeyup = () => disegna();
+const scegli = () => $('#file').click(); $('#vuoto').onclick = $('#altra').onclick = scegli; $('#vuoto').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); scegli(); } }; $('#file').onchange = e => apri(e.target.files[0]);
+ondragover = e => { e.preventDefault(); document.body.classList.add('su'); }; ondragleave = () => document.body.classList.remove('su'); ondrop = e => { e.preventDefault(); document.body.classList.remove('su'); apri(e.dataTransfer.files[0]); };
+</script></html>

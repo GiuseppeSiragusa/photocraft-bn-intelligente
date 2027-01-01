@@ -57,6 +57,18 @@ Per un risultato modificabile anche dopo, usa le azioni **BN Intelligente** nel 
 
 **Se i cursori non si spostano**, PhotoCraft è stato aperto dalla sua icona normale: chiudilo e usa **PhotoCraft BN**. Con l'icona normale ogni profilo cambia comunque la foto, ma con valori uguali per tutte; i cursori restano fermi e servono a correggerlo.
 
+## Da qualsiasi icona (Windows, facoltativo)
+
+Per avere i filtri completi comunque apri PhotoCraft, anche con un doppio clic su una foto, esegui una volta in PowerShell:
+
+```powershell
+node "$HOME\PhotoCraft Plugins\assistente\integrazione\sempre.mjs"
+```
+
+Se Windows non trova `node`, al suo posto scrivi `& "$HOME\PhotoCraft Plugins\node\node.exe"`. Poi chiudi e riapri PhotoCraft.
+
+Vale per tutti i plug-in di questa serie. Aggiunge un piccolo assistente all'avvio di Windows e quattro variabili d'ambiente `PHOTOCRAFT_...`, con cui PhotoCraft apre un collegamento raggiungibile solo dal tuo PC (`127.0.0.1`) e protetto da una chiave. Attenzione: un programma che gira con il tuo account potrebbe leggere la chiave e comandare PhotoCraft. Per tornare indietro ripeti il comando aggiungendo `--togli`.
+
 ## Come funziona
 
 Un plug-in di PhotoCraft non può leggere da solo l'intera foto e i metadati. L'icona avvia quindi PhotoCraft insieme a un piccolo assistente, che fa i calcoli e si chiude con lui. Il collegamento usa il [protocollo di controllo](https://github.com/storytold/photocraft/blob/main/docs/control-protocol.md) di PhotoCraft, solo su `127.0.0.1` e con una chiave nuova a ogni avvio. Le foto restano sul computer.

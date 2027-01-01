@@ -26,6 +26,6 @@ principale() {
     va_bene "$nodo" || ferma "Node.js non parte su questo sistema: installa Node.js 20.11 o successivo e riprova"
   fi
   BN_NODE="$nodo" "$nodo" "$src/plugin/installa.mjs" "$@" </dev/null
-  case " $* " in *" --disinstalla "*) rm -rf "$dati/node" ;; esac
+  case " $* " in *" --disinstalla "*) ls "$dati"/*/installazione.json >/dev/null 2>&1 || rm -rf "$dati/node" ;; esac # altri plug-in possono usarlo
 }
 principale "$@"

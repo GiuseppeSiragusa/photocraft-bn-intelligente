@@ -35,7 +35,7 @@ function icona() {
   if (SO === 'darwin') {
     const c = path.join(appMac, 'Contents'), ris = path.join(path.dirname(path.dirname(pc.app[0])), 'Resources'); mkdirSync(path.join(c, 'MacOS'), { recursive: true }); mkdirSync(path.join(c, 'Resources'), { recursive: true });
     const ico = existsSync(ris) && readdirSync(ris).find(n => n.endsWith('.icns')); if (ico) copyFileSync(path.join(ris, ico), path.join(c, 'Resources', 'icona.icns'));
-    writeFileSync(path.join(c, 'Info.plist'), `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>CFBundleName</key><string>${NOME}</string><key>CFBundleIdentifier</key><string>it.bnintelligente.avvio</string><key>CFBundleExecutable</key><string>avvia</string><key>CFBundleIconFile</key><string>icona</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>1.6.0</string><key>LSUIElement</key><true/></dict></plist>\n`);
+    writeFileSync(path.join(c, 'Info.plist'), `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>CFBundleName</key><string>${NOME}</string><key>CFBundleIdentifier</key><string>it.bnintelligente.avvio</string><key>CFBundleExecutable</key><string>avvia</string><key>CFBundleIconFile</key><string>icona</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>1.7.0</string><key>LSUIElement</key><true/></dict></plist>\n`);
     const f = path.join(c, 'MacOS', 'avvia'); writeFileSync(f, `#!/bin/sh\nexec ${sh(nodo)} ${sh(avvia)} "$@"\n`); chmodSync(f, 0o755); return appMac;
   }
   const q = t => `"${t.replace(/(["`$\\])/g, '\\\\$1').replaceAll('%', '%%')}"`; mkdirSync(path.dirname(voceLinux), { recursive: true });
@@ -49,7 +49,7 @@ if (via) {
   console.log('Rimosso. Le azioni "BN Intelligente" restano nel pannello Azioni: puoi eliminarle da lì.'); process.exit(0);
 }
 mkdirSync(ass, { recursive: true }); copyFileSync(path.join(base, 'plugin', WASM), path.join(nostra, WASM));
-for (const d of ['integrazione', 'app']) cpSync(path.join(base, d), path.join(ass, d), { recursive: true, filter: f => !f.endsWith('.log') });
+copyFileSync(path.join(base, 'modulo.mjs'), path.join(ass, 'modulo.mjs')); for (const d of ['integrazione', 'app']) cpSync(path.join(base, d), path.join(ass, d), { recursive: true, filter: f => !f.endsWith('.log') });
 mkdirSync(path.join(ass, 'plugin'), { recursive: true }); for (const f of [WASM, 'manifest.json', 'stili.json']) copyFileSync(path.join(base, 'plugin', f), path.join(ass, 'plugin', f));
 writeFileSync(path.join(ass, 'installazione.json'), JSON.stringify(pc, null, 2));
 const attuale = leggi(voce('additionalPluginsFolder')), attiva = voce('useAdditionalPluginsFolder') === 'true';

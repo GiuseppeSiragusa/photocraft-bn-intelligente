@@ -31,6 +31,6 @@
     $opz = @(); if ($env:BN_DISINSTALLA) { $opz = @('--disinstalla') }
     & $nodo (Join-Path $src 'plugin\installa.mjs') @opz
     if ($LASTEXITCODE) { throw 'Installazione non riuscita: vedi il messaggio qui sopra.' }
-    if ($env:BN_DISINSTALLA -and (Test-Path (Join-Path $dati 'node'))) { Remove-Item -Recurse -Force (Join-Path $dati 'node') }
+    if ($env:BN_DISINSTALLA -and (Test-Path (Join-Path $dati 'node')) -and -not (Test-Path (Join-Path $dati '*\installazione.json'))) { Remove-Item -Recurse -Force (Join-Path $dati 'node') }
   } finally { Remove-Item -Recurse -Force $tmp; Remove-Item Env:BN_NODE, Env:BN_DISINSTALLA -ErrorAction SilentlyContinue }
 } $PSScriptRoot

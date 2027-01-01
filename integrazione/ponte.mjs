@@ -1,11 +1,9 @@
-// Collegamento diretto a PhotoCraft (protocollo --control, solo 127.0.0.1) e calcolo dei valori del filtro.
-import { connect } from 'node:net';
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { createInterface } from 'node:readline';
+// Calcolo dei valori del filtro e dialogo con PhotoCraft.
 import { promises as fs } from 'node:fs';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { consiglia } from '../app/analisi.mjs';
+export { collega } from './collega.mjs';
 export const ID = 'it.bnintelligente.filtro', SET = 'BN Intelligente';
 export const STILI = { 'automatico': [''], 'ritratto classico': ['ritratto', 'classico'], 'ritratto drammatico': ['ritratto', 'drammatico'], 'ritratto luminoso': ['ritratto', 'luminoso'], 'paesaggio': ['paesaggio'], 'notte': ['notte'], 'architettura': ['architettura'] };
 
@@ -14,26 +12,6 @@ const CURSORI = Object.entries(dati('manifest.json').params).filter(([, p]) => p
 const intatti = v => CURSORI.every(([k, p]) => (v[k] ?? p.default) === p.default);
 /** Con un profilo scelto i cursori sono correzioni: 0 spostamento = valori standard del profilo. */
 export const correzioni = (stile, v) => Object.fromEntries(CURSORI.map(([k, p]) => [k, Math.max(p.min, Math.min(p.max, (v[k] ?? p.default) - (STANDARD[stile][k] ?? p.default) + p.default))]));
-
-/** Si collega con la sfida: la chiave non viaggia mai e si controlla che dall'altra parte ci sia davvero PhotoCraft. */
-export async function collega(porta, fileChiave) {
-  const chiave = (await fs.readFile(fileChiave, 'utf8')).trim(), s = connect(porta, '127.0.0.1'), attesa = new Map(); let n = 0, vivo = true;
-  const fine = e => { vivo = false; for (const [, r] of attesa) r({ error: e }); attesa.clear(); };
-  s.on('error', e => fine(e.message)); s.on('close', () => fine('collegamento chiuso')); s.setNoDelay(true);
-  createInterface({ input: s }).on('line', l => { try { const m = JSON.parse(l); attesa.get(m.id)?.(m); attesa.delete(m.id); } catch {} }).on('error', () => {});
-  const chiama = async (method, params = {}) => {
-    const r = await new Promise(ok => { if (!vivo) return ok({ error: 'collegamento chiuso' }); attesa.set(++n, ok); s.write(JSON.stringify({ id: n, method, params }) + '\n'); });
-    if (!r.ok) throw new Error(typeof r.error === 'string' ? r.error : JSON.stringify(r.error)); return r.result;
-  };
-  try {
-    const mio = randomBytes(32).toString('hex'), { serverNonce, serverProof } = await chiama('auth.challenge', { clientNonce: mio });
-    const prova = chi => createHmac('sha256', chiave).update(`photocraft-control-v1 ${chi}\n${mio}\n${serverNonce}`).digest();
-    const sua = Buffer.from(String(serverProof), 'hex'), attesaProva = prova('server');
-    if (sua.length !== attesaProva.length || !timingSafeEqual(sua, attesaProva)) throw new Error('la porta risponde, ma non è PhotoCraft');
-    await chiama('auth', { proof: prova('client').toString('hex') });
-  } catch (e) { s.destroy(); throw e; }
-  return { chiama, cmd: (command, params = {}) => chiama('engine.execute', { command, params }), chiudi: () => s.destroy(), vivo: () => vivo };
-}
 
 /** PPM/PGM binario -> RGBA, al massimo circa 150.000 pixel distribuiti su tutta la foto. */
 export function leggiPpm(b) {

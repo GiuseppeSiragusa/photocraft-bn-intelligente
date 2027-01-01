@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { consiglia } from '../app/analisi.mjs';
 export const ID = 'it.bnintelligente.filtro', SET = 'BN Intelligente';
-export const STILI = { 'automatico': [''], 'ritratto classico': ['ritratto', 'classico'], 'ritratto drammatico': ['ritratto', 'drammatico'], 'ritratto luminoso': ['ritratto', 'luminoso'], 'paesaggio': ['paesaggio'], 'notte': ['notte'] };
+export const STILI = { 'automatico': [''], 'ritratto classico': ['ritratto', 'classico'], 'ritratto drammatico': ['ritratto', 'drammatico'], 'ritratto luminoso': ['ritratto', 'luminoso'], 'paesaggio': ['paesaggio'], 'notte': ['notte'], 'architettura': ['architettura'] };
 
 const dati = n => JSON.parse(readFileSync(new URL('../plugin/' + n, import.meta.url), 'utf8')), STANDARD = dati('stili.json');
 const CURSORI = Object.entries(dati('manifest.json').params).filter(([, p]) => p.type === 'number');

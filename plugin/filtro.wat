@@ -74,7 +74,7 @@
       (br $cerca))
     (i32.const 0))
 
-  ;; Stile scelto: 1..6, oppure 0 se manuale.
+  ;; Stile scelto: 1, 2, 3..., oppure 0 se manuale.
   (func $trova_stile (param $p i32) (param $n i32) (result i32)
 @STILI
     (i32.const 0))
@@ -87,9 +87,9 @@
       (local.set $v (i32.add (local.get $v) (i32.sub
         (i32.load8_s (i32.add (local.get $riga) (global.get $stile)))
         (i32.load8_s (local.get $riga)))))
-      (if (i32.lt_s (local.get $v) (i32.load8_s (i32.add (local.get $riga) (i32.const 7)))) (then (local.set $v (i32.load8_s (i32.add (local.get $riga) (i32.const 7))))))
-      (if (i32.and (i32.lt_s (i32.load8_s (i32.add (local.get $riga) (i32.const 8))) (i32.const 127)) (i32.gt_s (local.get $v) (i32.load8_s (i32.add (local.get $riga) (i32.const 8)))))
-        (then (local.set $v (i32.load8_s (i32.add (local.get $riga) (i32.const 8))))))))
+      (if (i32.lt_s (local.get $v) (i32.load8_s (i32.add (local.get $riga) (i32.const @MINIMO)))) (then (local.set $v (i32.load8_s (i32.add (local.get $riga) (i32.const @MINIMO))))))
+      (if (i32.and (i32.lt_s (i32.load8_s (i32.add (local.get $riga) (i32.const @MASSIMO))) (i32.const 127)) (i32.gt_s (local.get $v) (i32.load8_s (i32.add (local.get $riga) (i32.const @MASSIMO)))))
+        (then (local.set $v (i32.load8_s (i32.add (local.get $riga) (i32.const @MASSIMO))))))))
     (f32.div (f32.convert_i32_s (local.get $v)) (f32.const 100)))
 
   (func $clamp (param $v f32) (result f32)

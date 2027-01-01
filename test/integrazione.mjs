@@ -22,10 +22,10 @@ try {
   const apri = async () => { await pc.chiama('ui.menu.invoke', { id: 'plugin.filter.it.bnintelligente.filtro' }); return fino('finestra', finestra); };
   await pc.chiama('app.open', { path: 'a.ppm' }); await z(1000);
   let g = await apri(); const visti = new Set(); await z(900);
-  for (const s of ['ritratto classico', 'ritratto drammatico', 'ritratto luminoso', 'paesaggio', 'notte']) {
+  for (const s of ['ritratto classico', 'ritratto drammatico', 'ritratto luminoso', 'paesaggio', 'notte', 'architettura']) {
     const prima = registro.length; await imposta(g, 'consiglio', s); await fino('cursori ' + s, () => registro.slice(prima).includes(`Finestra del filtro, ${s}:`)); const f = (await finestra()).fields;
     visti.add(['rossi', 'gialli', 'blu', 'ombre', 'mezzitoni', 'luci', 'contrasto'].map(k => f[k]).join()); }
-  assert.equal(visti.size, 5); ok('cinque profili, cinque serie di cursori diverse');
+  assert.equal(visti.size, 6); ok('sei profili, sei serie di cursori diverse');
   if (process.env.BN_FOTO) writeFileSync(process.env.BN_FOTO, JSON.stringify(await pc.chiama('ui.screenshot', { path: 'finestra.png' }).catch(e => e.message)).slice(0, 300)), existsSync(path.join(sc, 'finestra.png')) && copyFileSync(path.join(sc, 'finestra.png'), process.env.BN_FOTO + '.png');
   await imposta(g, 'ombre', -33); await imposta(g, 'grana', 7); await z(1500); g = await finestra(); assert.deepEqual([g.fields.ombre, g.fields.grana], [-33, 7]); ok('i ritocchi a mano restano');
   await pc.chiama('ui.dialog.confirm', { dialog: g.id }); await fino('conferma', async () => !(await finestra()) && (await pc.cmd('document.inspect')).history.length === 2);

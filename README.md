@@ -42,6 +42,7 @@ Per un risultato modificabile anche dopo, usa le azioni **BN Intelligente** nel 
 | ritratto luminoso | sfondo chiaro e pelle luminosa |
 | paesaggio | cieli e nuvole in rilievo |
 | notte | atmosfera scura, attenzione al rumore |
+| architettura | città ed edifici: linee nette, neri pieni e facciate luminose |
 
 **Se i cursori non si spostano**, PhotoCraft è stato aperto dalla sua icona normale: chiudilo e usa **PhotoCraft BN**. Con l'icona normale ogni profilo cambia comunque la foto, ma con valori uguali per tutte; i cursori restano fermi e servono a correggerlo.
 
@@ -51,7 +52,7 @@ Un plug-in di PhotoCraft non può leggere da solo l'intera foto e i metadati. L'
 
 L'installatore modifica due voci delle preferenze di PhotoCraft (la cartella dei plug-in) e ne salva prima una copia.
 
-I profili sono tarati sulle statistiche dei toni di foto in bianco e nero: 76 ritratti della galleria ArtPhotoLimited, 120 paesaggi, 27 notturne e 146 foto di ogni genere da Pexels. Nessuna foto è inclusa.
+I profili sono tarati sulle statistiche dei toni di foto in bianco e nero: 76 ritratti della galleria ArtPhotoLimited, 120 paesaggi, 27 notturne, 75 architetture e 146 foto di ogni genere da Pexels. Nessuna foto è inclusa.
 
 ## Casi particolari
 

@@ -27,11 +27,12 @@ export const RITRATTI = {
 };
 
 // Toni di riferimento per le altre scene: mediane di foto in bianco e nero delle ricerche di Pexels (gennaio 2027):
-// 120 paesaggi, 27 notturne, 146 foto di ogni genere. Solo statistiche, nessuna foto è inclusa.
+// 120 paesaggi, 27 notturne, 75 architetture, 146 foto di ogni genere. Solo statistiche, nessuna foto è inclusa.
 const LIM = { nero: [0, 12], bianco: [82, 100], mezzitoni: [-40, 40], ombre: [-40, 45], luci: [-45, 25], contrasto: [-10, 50] };
 export const SCENE = {
   paesaggio: { toni: [.08, .24, .46, .69, .85], limiti: LIM },
   notte: { toni: [.02, .05, .11, .28, .62], limiti: { ...LIM, mezzitoni: [-45, 15], ombre: [-35, 10] } },
+  architettura: { toni: [.05, .20, .39, .65, .86], limiti: LIM },
   generica: { toni: [.03, .14, .33, .58, .83], limiti: LIM },
 };
 
@@ -158,11 +159,14 @@ function adattaRitratto(key, t, m) {
   return { key, nome: st.nome, dice: st.dice, punti: -partenza + (key === 'classico' ? .01 : 0), valori: { ...Object.fromEntries(HUE.map((n, i) => [n, st.mix[i]])), ...v, grana: 0, viraggio: 0 } };
 }
 
-/** tipo: '' (automatico), 'ritratto', 'paesaggio', 'notte' o 'generica'. */
+/** tipo: '' (automatico), 'ritratto', 'paesaggio', 'notte', 'architettura' (solo su scelta) o 'generica'. */
 export function consiglia(px, camera, tipo = '', chiave = '') { // chiave: stile già scelto, da mettere per primo
   const t = leggiToni(px), m = leggiMetadati(camera), sc = scena(t, m, tipo), eRitratto = sc.tipo === 'ritratto';
   const bonus = { equilibrato: .02, giallo: .015, rosso: 0, verde: 0, ritratto: 0, orto: -.03 };
   if (sc.tipo === 'paesaggio') { bonus.rosso += .06 * Math.min(1, sc.cielo * 2); bonus.giallo += .04; bonus.verde += .09 * sc.verde; bonus.ritratto -= .05; }
+  if (sc.tipo === 'architettura') { bonus.giallo += .04; bonus.rosso += .04 * Math.min(1, sc.cielo * 2); bonus.ritratto -= .05; }
+  // Con un cielo blu l'ortocromatico lo schiarirebbe: in paesaggi e architetture il cielo deve restare più scuro.
+  if (sc.tipo === 'paesaggio' || sc.tipo === 'architettura') bonus.orto -= .3 * Math.min(1, sc.cielo * 2);
   if (sc.tipo === 'notte') { bonus.equilibrato += .05; bonus.rosso -= .04; }
   const scelte = (eRitratto ? Object.keys(RITRATTI).map(key => adattaRitratto(key, t, m)) : Object.keys(LOOK).map(key => {
     const v = valori(key, t, m, sc);

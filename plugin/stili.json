@@ -4,5 +4,6 @@
   "ritratto drammatico": {"rossi": 50, "gialli": 60, "verdi": 30, "ciani": 40, "blu": 15, "magenta": 60, "ombre": -60, "mezzitoni": -35, "luci": 10, "contrasto": 50},
   "ritratto luminoso": {"rossi": 80, "gialli": 80, "verdi": 40, "ciani": 50, "blu": 30, "magenta": 75, "ombre": 30, "mezzitoni": 45, "luci": 10, "contrasto": 15},
   "paesaggio": {"rossi": 90, "gialli": 90, "verdi": 40, "ciani": 15, "blu": -15, "magenta": 70, "ombre": -13, "mezzitoni": -7, "luci": 15, "contrasto": 36},
-  "notte": {"rossi": 40, "gialli": 60, "verdi": 40, "ciani": 60, "blu": 20, "magenta": 80, "ombre": -21, "mezzitoni": 1, "luci": 15, "contrasto": 43}
+  "notte": {"rossi": 40, "gialli": 60, "verdi": 40, "ciani": 60, "blu": 20, "magenta": 80, "ombre": -21, "mezzitoni": 1, "luci": 15, "contrasto": 43},
+  "architettura": {"rossi": 75, "gialli": 75, "verdi": 40, "ciani": 25, "blu": -5, "magenta": 65, "mezzitoni": 11, "ombre": -13, "luci": 11, "contrasto": 34}
 }

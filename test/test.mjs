@@ -29,10 +29,19 @@ for (const [nome, px, atteso] of [['pelle chiara, sfondo medio', volto([225, 172
 assert.equal(consiglia(volto([225, 172, 145], [95, 100, 105]), {}, 'paesaggio').scena.tipo, 'paesaggio'); ok('ritratti riconosciuti e stile scelto in base ai toni; tipo manuale rispettato');
 const mt = leggiMetadati({ iso: 'ISO 100', exposure: '1/500 s', fNumber: 'f/8', focalLength: '24 mm' }); assert(Math.abs(mt.ev - 14.97) < .05 && mt.mm === 24); ok('lettura metadati, EV ' + mt.ev.toFixed(1)); assert.equal(leggiMetadati({}).ev, null);
 // Foto a colori di Pexels (mediane): con i valori standard del plug-in si devono avvicinare ai riferimenti in bianco e nero.
-for (const [n, q, rif] of [['paesaggio', [.133, .298, .498, .659, .788], SCENE.paesaggio], ['notte', [.035, .063, .196, .341, .569], SCENE.notte], ['automatico', [.157, .302, .514, .686, .8], SCENE.generica]]) {
+for (const [n, q, rif] of [['paesaggio', [.133, .298, .498, .659, .788], SCENE.paesaggio], ['notte', [.035, .063, .196, .341, .569], SCENE.notte], ['architettura', [.098, .227, .388, .588, .792], SCENE.architettura], ['automatico', [.157, .302, .514, .686, .8], SCENE.generica]]) {
   const d = v => q.reduce((a, x, i) => a + Math.abs(curva(x, v) - rif.toni[i]), 0) / 5, std = { nero: 0, bianco: 100, ...stili[n] }, c = cerca(q, rif.toni, rif.limiti);
   console.log(`    ${n}: distanza media ${(d({ ...def, contrasto: 0 }) * 100).toFixed(1)} -> standard ${(d(std) * 100).toFixed(1)}, calcolato ${(d(c.v) * 100).toFixed(1)}`);
   assert(d(std) < .7 * d({ ...def, contrasto: 0 }) && d(c.v) < .7 * d({ ...def, contrasto: 0 }), n); }
-ok('paesaggio, notte e automatico si avvicinano ai toni di riferimento');
+ok('paesaggio, notte, architettura e automatico si avvicinano ai toni di riferimento');
 const scura = Uint8ClampedArray.from({ length: 90000 * 4 }, (_, i) => i % 4 === 3 ? 255 : (i >> 2) % 300 > 255 ? 210 : 12 + (i >> 2) % 7), cs = consiglia(scura, {}).scelte[0].valori;
 assert(cs.ombre <= 10 && cs.mezzitoni <= 10, JSON.stringify(cs)); ok('una foto scura di proposito resta scura');
+// I limiti dei cursori valgono con ogni profilo: oltre il massimo o il minimo il risultato non cambia più.
+for (const n of Object.keys(stili)) for (const k of ['ombre', 'nero', 'contrasto']) { const p = m.manifest.params[k], s = stili[n][k] ?? p.default, v = x => [...m.applica(rampa, 256, 1, { ...def, consiglio: n, [k]: x })];
+  const pari = x => [...m.applica(rampa, 256, 1, { ...def, ...stili[n], [k]: x })]; assert.deepEqual(v(p.max), pari(Math.min(p.max, p.max - p.default + s)), `${n} ${k} max`); assert.deepEqual(v(p.min), pari(Math.max(p.min, p.min - p.default + s)), `${n} ${k} min`); }
+ok('limiti dei cursori rispettati in tutti i profili');
+// Cielo blu sopra facciate chiare: il cielo deve uscire più scuro delle facciate.
+const citta = Uint8ClampedArray.from({ length: 200 * 200 * 4 }, (_, i) => { const p = i >> 2, y = p / 200 | 0, x = p % 200; return i % 4 === 3 ? 255 : (y < 110 ? [70 + y / 2, 130 + y / 2, 215] : x % 20 < 6 ? [50, 52, 58] : [200, 180, 150])[i % 4]; });
+for (const tipo of ['architettura', 'paesaggio']) { const c = consiglia(citta, {}, tipo), o = m.applica(citta, 200, 200, c.scelte[0].valori), cielo = o[(50 * 200 + 100) * 4], muro = o[(150 * 200 + 110) * 4];
+  console.log(`    ${tipo}: ${c.scelte[0].nome}, cielo ${cielo}, facciata ${muro}`); assert.equal(c.scena.tipo, tipo); assert.notEqual(c.scelte[0].key, 'orto'); assert(cielo < muro - 40); }
+ok('con il cielo blu, architettura e paesaggio lo scuriscono');

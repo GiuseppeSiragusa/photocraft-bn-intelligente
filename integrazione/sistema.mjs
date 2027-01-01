@@ -24,14 +24,20 @@ function flatpak() {
   return { tipo: 'flatpak', app: [f, 'run', FLATPAK], cli: [f, 'run', '--command=photocraft-cli', FLATPAK] };
 }
 
+/** Percorso scritto nel registro di Windows dall'installatore di PhotoCraft, qualunque cartella sia stata scelta. */
+function dalRegistro() {
+  for (const r of ['HKCU', 'HKLM']) for (const k of ['Microsoft\\Windows\\CurrentVersion\\App Paths\\photocraft.exe', 'Classes\\Applications\\photocraft.exe\\shell\\open\\command'])
+    try { const f = /REG_\w+\s+"?([^"\r\n]+?\.exe)/i.exec(execFileSync('reg.exe', ['query', `${r}\\Software\\${k}`, '/ve'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }))?.[1]; if (f && eseguibile(f)) return f; } catch {}
+}
+
 /** PhotoCraft installato: {tipo, app: [comando, ...], cli: [comando, ...]} oppure null. PHOTOCRAFT_BIN indica un percorso preciso. */
 export function trovaPhotoCraft() {
   const exe = SO === 'win32' ? 'photocraft.exe' : SO === 'darwin' ? 'PhotoCraft' : 'photocraft';
   if (env.PHOTOCRAFT_BIN) return existsSync(env.PHOTOCRAFT_BIN) ? daFile(path.resolve(env.PHOTOCRAFT_BIN)) : null;
-  const posti = SO === 'win32' ? [env.ProgramFiles, env.ProgramW6432, env.LOCALAPPDATA && path.join(env.LOCALAPPDATA, 'Programs')].filter(Boolean).map(d => path.join(d, 'PhotoCraft', exe))
+  const posti = SO === 'win32' ? [env.ProgramFiles, env.ProgramW6432, env.LOCALAPPDATA && path.join(env.LOCALAPPDATA, 'Programs')].filter(Boolean).flatMap(d => [path.join(d, 'PhotoCraft', exe), path.join(d, 'ArtCraft', 'PhotoCraft', exe)])
     : SO === 'darwin' ? ['/Applications', path.join(casa, 'Applications')].map(d => path.join(d, 'PhotoCraft.app/Contents/MacOS', exe))
     : ['/usr/bin', '/usr/local/bin', path.join(casa, '.local/bin'), '/opt/photocraft/bin', '/opt/photocraft'].map(d => path.join(d, exe));
-  const f = posti.find(eseguibile) ?? nelPath(exe) ?? (SO === 'linux' ? appImage() : null);
+  const f = (SO === 'win32' ? dalRegistro() : null) ?? posti.find(eseguibile) ?? nelPath(exe) ?? (SO === 'linux' ? appImage() : null);
   return f ? daFile(f) : SO === 'linux' ? flatpak() : null;
 }
 

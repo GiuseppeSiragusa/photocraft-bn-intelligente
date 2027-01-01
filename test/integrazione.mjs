@@ -13,9 +13,12 @@ let registro = '', finito = false; h.stdout.on('data', x => { registro += x; pro
 let pc;
 try {
   await fino('avvio', () => { if (finito) throw new Error('assistente terminato'); return registro.includes('Collegato'); }, 60); ok('PhotoCraft avviato e assistente collegato');
-  const sc = path.join(t, readdirSync(t).find(x => x.startsWith('scambio-'))); writeFileSync(path.join(sc, 'a.ppm'), paesaggio);
   pc = await collega(+readFileSync(path.join(t, 'porta')), path.join(t, 'chiave'));
-  const finestra = async () => (await pc.chiama('ui.inspect')).dialogs.at(-1), imposta = (g, field, value) => pc.chiama('ui.dialog.set', { dialog: g.id, field, value });
+  const finestra = async () => (await pc.chiama('ui.inspect')).dialogs.at(-1);
+  // Avvisi iniziali di PhotoCraft (per esempio scheda grafica software): si chiudono come farebbe l'utente.
+  await fino('azioni pronte', async () => { const a = await finestra(); if (a) { console.log('    avviso iniziale: ' + JSON.stringify(a).slice(0, 300)); await pc.chiama('ui.dialog.cancel', { dialog: a.id }); } return registro.includes('Pronto;'); }, 30);
+  const sc = path.join(t, readdirSync(t).find(x => x.startsWith('scambio-'))); writeFileSync(path.join(sc, 'a.ppm'), paesaggio);
+  const imposta = (g, field, value) => pc.chiama('ui.dialog.set', { dialog: g.id, field, value });
   const apri = async () => { await pc.chiama('ui.menu.invoke', { id: 'plugin.filter.it.bnintelligente.filtro' }); return fino('finestra', finestra); };
   await pc.chiama('app.open', { path: 'a.ppm' }); await z(1000);
   let g = await apri(); const visti = new Set(); await z(900);

@@ -25,11 +25,12 @@ let azioni = false, ultimo = '', tentativi = 0;
 while (aperto) {
   await dorme(pc ? 350 : 700);
   try {
-    if (!pc?.vivo()) { pc = null; if (!existsSync(chiave)) throw new Error('avvio in corso'); pc = await collega(porta, chiave); segui = creaSeguito(pc, scambio, log); }
-    if (!azioni) { const n = await creaAzioni(pc); if (n !== false) { azioni = true; log(`Collegato a PhotoCraft; azioni aggiunte: ${n}`); } }
+    if (!pc?.vivo()) { pc = null; if (!existsSync(chiave)) throw new Error('avvio in corso'); pc = await collega(porta, chiave); segui = creaSeguito(pc, scambio, log); log('Collegato a PhotoCraft'); }
+    if (!azioni) { const n = await creaAzioni(pc); if (n !== false) { azioni = true; log(`Pronto; azioni aggiunte: ${n}`); } }
     await segui(); tentativi = 0; ultimo = '';
   } catch (e) {
     if (!aperto) break;
+    if (/modal dialog/i.test(e.message)) continue; // una finestra di PhotoCraft aspetta una risposta: si riprova dopo
     if (e.message !== ultimo) { ultimo = e.message; log('In attesa di PhotoCraft: ' + e.message.slice(0, 300)); }
     if (!azioni && ++tentativi === 60) avviso('Non riesco a collegarmi a PhotoCraft: i cursori non si impostano da soli, i profili usano valori standard.');
   }

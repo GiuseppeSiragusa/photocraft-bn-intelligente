@@ -1,7 +1,7 @@
 {
   "id": "it.bnintelligente.filtro",
   "name": "Bianco e nero intelligente…",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "kind": "filter",
   "author": "BN Intelligente",
   "description": "Bianco e nero con profili pronti. Ogni profilo cambia la foto e i cursori lo correggono. Con PhotoCraft avviato dall'icona PhotoCraft BN i cursori si impostano da soli sulla foto aperta.",

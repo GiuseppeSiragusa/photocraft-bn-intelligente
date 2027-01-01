@@ -1,6 +1,6 @@
 {
   "name": "photocraft-bn-intelligente",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "private": true,
   "description": "Plug-in per PhotoCraft: bianco e nero con consigli calcolati su luci, mezzitoni e dati di scatto",
   "type": "module",

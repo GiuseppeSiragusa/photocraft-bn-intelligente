@@ -27,11 +27,13 @@ const app = spawn(pcraft.app[0], [...pcraft.app.slice(1), '--control', String(po
 let pc, aperto = true; app.on('exit', codice => { if (codice === 2) avviso('PhotoCraft non ha accettato il collegamento con l\'assistente. Aprilo dalla sua icona normale: i filtri funzionano con valori standard.'); aperto = false; pc?.chiudi(); setTimeout(() => process.exit(0), 300); }); app.on('error', e => { avviso('Non riesco ad avviare PhotoCraft: ' + e.message); });
 
 if (process.env.BN_PROVA) { writeFileSync(path.join(tmp, 'porta'), String(porta)); writeFileSync(path.join(tmp, 'pid'), String(app.pid)); }
+// I moduli usano sempre questo: se il collegamento cade e si rifà, il lavoro in corso continua.
+const chiama = async (...a) => { if (!pc) throw new Error('collegamento chiuso'); return pc.chiama(...a); }, stabile = { chiama, cmd: (command, params = {}) => chiama('engine.execute', { command, params }), vivo: () => !!pc?.vivo() };
 let pronti = false, tentativi = 0;
 while (aperto) {
   await dorme(!pc ? 700 : attivi.some(a => a.attento?.()) ? 100 : 350);
   try {
-    if (!pc?.vivo()) { pc = null; if (!existsSync(chiave)) throw new Error('avvio in corso'); pc = await collega(porta, chiave); for (const a of attivi) a.fine?.(); attivi = moduli.map(m => m.creaModulo({ pc, scambio, log, avviso })); pronti = false; log('Collegato a PhotoCraft'); }
+    if (!pc?.vivo()) { pc = null; if (!existsSync(chiave)) throw new Error('avvio in corso'); pc = await collega(porta, chiave); if (attivi.length) log('Ricollegato a PhotoCraft'); else { attivi = moduli.map(m => m.creaModulo({ pc: stabile, scambio, log, avviso })); log('Collegato a PhotoCraft'); } }
   } catch (e) { if (aperto && ++tentativi === 90) avviso('Non riesco a collegarmi a PhotoCraft: i cursori non si impostano da soli, i filtri usano valori standard. ' + e.message); continue; }
   for (const a of attivi) { // un modulo che sbaglia non ferma gli altri
     try { if (!a.pronto) { if (await a.avvia() === false) continue; a.pronto = true; } await a.giro(); a.ultimo = ''; tentativi = 0; }

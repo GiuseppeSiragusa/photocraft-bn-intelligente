@@ -1,6 +1,6 @@
 // Calcoli e filtro, senza PhotoCraft: node test/test.mjs
 import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import path from 'node:path';
-import { creaMotore } from '../app/motore.mjs'; import { correzioni } from '../integrazione/ponte.mjs'; import { consiglia, leggiMetadati, grigio, curva, RITRATTI } from '../app/analisi.mjs';
+import { creaMotore } from '../app/motore.mjs'; import { correzioni } from '../integrazione/ponte.mjs'; import { consiglia, leggiMetadati, grigio, curva, cerca, RITRATTI, SCENE } from '../app/analisi.mjs';
 const radice = path.resolve(import.meta.dirname, '..'), m = await creaMotore(readFileSync(radice + '/plugin/bn-intelligente.wasm')), def = Object.fromEntries(Object.entries(m.manifest.params).map(([k, s]) => [k, s.default]));
 const ok = t => console.log('ok  ' + t);
 const rampa = Uint8ClampedArray.from({ length: 1024 }, (_, i) => i % 4 === 3 ? 255 : i >> 2);
@@ -28,3 +28,11 @@ for (const [nome, px, atteso] of [['pelle chiara, sfondo medio', volto([225, 172
   console.log(`    ${nome}: ${righe.join('\n      ')}`); assert.equal(c.scelte[0].key, atteso, nome); }
 assert.equal(consiglia(volto([225, 172, 145], [95, 100, 105]), {}, 'paesaggio').scena.tipo, 'paesaggio'); ok('ritratti riconosciuti e stile scelto in base ai toni; tipo manuale rispettato');
 const mt = leggiMetadati({ iso: 'ISO 100', exposure: '1/500 s', fNumber: 'f/8', focalLength: '24 mm' }); assert(Math.abs(mt.ev - 14.97) < .05 && mt.mm === 24); ok('lettura metadati, EV ' + mt.ev.toFixed(1)); assert.equal(leggiMetadati({}).ev, null);
+// Foto a colori di Pexels (mediane): con i valori standard del plug-in si devono avvicinare ai riferimenti in bianco e nero.
+for (const [n, q, rif] of [['paesaggio', [.133, .298, .498, .659, .788], SCENE.paesaggio], ['notte', [.035, .063, .196, .341, .569], SCENE.notte], ['automatico', [.157, .302, .514, .686, .8], SCENE.generica]]) {
+  const d = v => q.reduce((a, x, i) => a + Math.abs(curva(x, v) - rif.toni[i]), 0) / 5, std = { nero: 0, bianco: 100, ...stili[n] }, c = cerca(q, rif.toni, rif.limiti);
+  console.log(`    ${n}: distanza media ${(d({ ...def, contrasto: 0 }) * 100).toFixed(1)} -> standard ${(d(std) * 100).toFixed(1)}, calcolato ${(d(c.v) * 100).toFixed(1)}`);
+  assert(d(std) < .7 * d({ ...def, contrasto: 0 }) && d(c.v) < .7 * d({ ...def, contrasto: 0 }), n); }
+ok('paesaggio, notte e automatico si avvicinano ai toni di riferimento');
+const scura = Uint8ClampedArray.from({ length: 90000 * 4 }, (_, i) => i % 4 === 3 ? 255 : (i >> 2) % 300 > 255 ? 210 : 12 + (i >> 2) % 7), cs = consiglia(scura, {}).scelte[0].valori;
+assert(cs.ombre <= 10 && cs.mezzitoni <= 10, JSON.stringify(cs)); ok('una foto scura di proposito resta scura');

@@ -26,6 +26,15 @@ export const RITRATTI = {
     limiti: { nero: [0, 10], bianco: [82, 100], mezzitoni: [-10, 60], ombre: [-20, 50], luci: [-30, 40], contrasto: [-10, 40] } },
 };
 
+// Toni di riferimento per le altre scene: mediane di foto in bianco e nero delle ricerche di Pexels (gennaio 2027):
+// 120 paesaggi, 27 notturne, 146 foto di ogni genere. Solo statistiche, nessuna foto è inclusa.
+const LIM = { nero: [0, 12], bianco: [82, 100], mezzitoni: [-40, 40], ombre: [-40, 45], luci: [-45, 25], contrasto: [-10, 50] };
+export const SCENE = {
+  paesaggio: { toni: [.08, .24, .46, .69, .85], limiti: LIM },
+  notte: { toni: [.02, .05, .11, .28, .62], limiti: { ...LIM, mezzitoni: [-45, 15], ombre: [-35, 10] } },
+  generica: { toni: [.03, .14, .33, .58, .83], limiti: LIM },
+};
+
 /** La stessa curva tonale del plug-in. */
 export function curva(v, p) {
   v = clamp((v - p.nero / 100) / Math.max(.05, (p.bianco - p.nero) / 100), 0, 1);
@@ -102,6 +111,29 @@ function scena(t, m, tipo) {
   return { tipo: tipo || (forza >= .5 ? trovato : 'generica'), manuale: !!tipo, punteggi: s, cielo, verde, colore };
 }
 
+/** Regolazioni che portano i livelli q (5, 25, 50, 75, 95%) verso i toni di riferimento, entro i limiti e senza forzare. */
+export function cerca(q, toni, lim) {
+  const pesi = [1, 1, 1.5, 1, 1], neutro = { nero: 0, bianco: 100, mezzitoni: 0, ombre: 0, luci: 0, contrasto: 10 }, v = {};
+  for (const k in lim) v[k] = clamp(neutro[k], ...lim[k]);
+  const distanza = () => q.reduce((a, x, i) => a + pesi[i] * (curva(x, v) - toni[i]) ** 2, 0);
+  const sforzo = () => ['mezzitoni', 'ombre', 'luci', 'contrasto'].reduce((a, k) => a + ((v[k] - neutro[k]) / 100) ** 2, 0) * .015;
+  const partenza = distanza(); let best = partenza + sforzo();
+  for (let passo = 16; passo >= 1; passo /= 2) for (let giro = 0, mosso = true; mosso && giro < 60; giro++) {
+    mosso = false;
+    for (const k in lim) for (const d of [-passo, passo]) { const prima = v[k]; v[k] = clamp(prima + d, ...lim[k]); const c2 = distanza() + sforzo(); if (c2 < best - 1e-9) { best = c2; mosso = true; } else v[k] = prima; }
+  }
+  return { v, partenza, arrivo: distanza() };
+}
+
+function adatta(h, tot, st, taglio, t, m) {
+  const rumore = m.iso ? clamp(Math.log2(m.iso / 800) / 4, 0, 1) : 0, lim = structuredClone(st.limiti);
+  lim.ombre[1] = Math.round(lim.ombre[1] * (1 - .6 * rumore)); lim.contrasto[1] = Math.round(lim.contrasto[1] * (1 - .3 * rumore));
+  if (t.bruciato > .01 || m.ev > 13) lim.luci[1] = Math.min(lim.luci[1], 0);
+  // Non tagliare più di circa l'1% dei pixel a nero (4% nel drammatico) o lo 0,5% a bianco.
+  lim.nero[1] = Math.min(lim.nero[1], Math.floor(perc(h, tot, taglio) * 100)); lim.bianco[0] = Math.min(100, Math.max(lim.bianco[0], Math.ceil(perc(h, tot, .995) * 100)));
+  return { ...cerca([.05, .25, .5, .75, .95].map(x => perc(h, tot, x)), st.toni, lim), rumore };
+}
+
 function valori(key, t, m, sc) {
   const w = LOOK[key].mix, h = new Uint32Array(256), c = t.campioni, tot = c.length / 3;
   let somma = 0, q2 = 0, fuori = 0;
@@ -109,40 +141,20 @@ function valori(key, t, m, sc) {
     const v = grigio(c[i], c[i + 1], c[i + 2], w); h[Math.round(v * 255)]++; somma += v; q2 += v * v;
     if (v <= 0 || v >= .995) fuori++;
   }
-  const notte = sc.tipo === 'notte', rumore = m.iso ? clamp(Math.log2(m.iso / 800) / 4, 0, 1) : 0;
-  const nero = Math.round(clamp(perc(h, tot, .004), 0, .12) * 100), bianco = Math.round(clamp(perc(h, tot, .996), .8, 1) * 100);
-  const st = v => clamp((v - nero / 100) / ((bianco - nero) / 100), .01, .99);
-  const med = st(perc(h, tot, .5)), meta = notte ? .28 : .46;
-  const k = (med / meta - 1) / (1 - med);
-  const mezzitoni = Math.round(clamp((1 / Math.max(k + 2, .5) - .5) * 400 * .55, -35, notte ? 20 : 35));
-  let ombre = notte ? 5 : clamp((t.ombre - .3) * 90, 0, 45); ombre = Math.round(ombre * (1 - .6 * rumore));
-  const luci = -Math.round(clamp((t.luci - .25) * 70 + t.bruciato * 250 + (m.ev > 13 ? 8 : 0), 0, 45));
-  const ampiezza = st(perc(h, tot, .95)) - st(perc(h, tot, .05));
-  const contrasto = Math.round(clamp(12 + (.72 - ampiezza) * 70 + (key === 'rosso' ? 10 : 0) - rumore * 8, -10, 50));
+  // Una foto scura di proposito resta scura: meno luce c'è in partenza, meno si aprono ombre e mezzitoni.
+  const st = structuredClone(SCENE[sc.tipo] ?? SCENE.generica), apri = clamp((t.p50 - .04) / .2, .1, 1);
+  if (sc.tipo !== 'notte') { st.limiti.mezzitoni[1] = Math.round(40 * apri); st.limiti.ombre[1] = Math.round(45 * apri); }
+  const { v, rumore } = adatta(h, tot, st, .01, t, m);
+  if (key === 'rosso') v.contrasto = Math.min(50, v.contrasto + 8);
   const sigma = Math.sqrt(Math.max(0, q2 / tot - (somma / tot) ** 2));
   return { sigma, fuori: fuori / tot, rumore,
-    valori: { ...Object.fromEntries(HUE.map((n, i) => [n, w[i]])), nero, bianco, ombre, mezzitoni, luci, contrasto, grana: 0, viraggio: 0 } };
+    valori: { ...Object.fromEntries(HUE.map((n, i) => [n, w[i]])), ...v, grana: 0, viraggio: 0 } };
 }
 
-// Cerca le regolazioni che avvicinano i toni della foto a quelli dello stile, senza forzarla oltre i limiti.
 function adattaRitratto(key, t, m) {
-  const st = RITRATTI[key], c = t.campioni, tot = c.length / 3, h = new Uint32Array(256), rumore = m.iso ? clamp(Math.log2(m.iso / 800) / 4, 0, 1) : 0;
+  const st = RITRATTI[key], c = t.campioni, tot = c.length / 3, h = new Uint32Array(256);
   for (let i = 0; i < c.length; i += 3) h[Math.round(grigio(c[i], c[i + 1], c[i + 2], st.mix) * 255)]++;
-  const q = [.05, .25, .5, .75, .95].map(x => perc(h, tot, x)), pesi = [1, 1, 1.5, 1, 1], lim = structuredClone(st.limiti);
-  lim.ombre[1] = Math.round(lim.ombre[1] * (1 - .6 * rumore)); lim.contrasto[1] = Math.round(lim.contrasto[1] * (1 - .3 * rumore));
-  if (t.bruciato > .01) lim.luci[1] = Math.min(lim.luci[1], 0);
-  // Non tagliare più di circa l'1% dei pixel a nero (4% nel drammatico) o lo 0,5% a bianco.
-  lim.nero[1] = Math.min(lim.nero[1], Math.floor(perc(h, tot, key === 'drammatico' ? .04 : .01) * 100)); lim.bianco[0] = Math.min(100, Math.max(lim.bianco[0], Math.ceil(perc(h, tot, .995) * 100)));
-  const neutro = { nero: 0, bianco: 100, mezzitoni: 0, ombre: 0, luci: 0, contrasto: 10 }, v = {};
-  for (const k in lim) v[k] = clamp(neutro[k], ...lim[k]);
-  const distanza = () => q.reduce((a, x, i) => a + pesi[i] * (curva(x, v) - st.toni[i]) ** 2, 0);
-  const sforzo = () => ['mezzitoni', 'ombre', 'luci', 'contrasto'].reduce((a, k) => a + ((v[k] - neutro[k]) / 100) ** 2, 0) * .015;
-  const partenza = distanza(); // quanto la foto somiglia già allo stile: decide quale consigliare
-  let best = partenza + sforzo();
-  for (let passo = 16; passo >= 1; passo /= 2) for (let giro = 0, mosso = true; mosso && giro < 60; giro++) {
-    mosso = false;
-    for (const k in lim) for (const d of [-passo, passo]) { const prima = v[k]; v[k] = clamp(prima + d, ...lim[k]); const c2 = distanza() + sforzo(); if (c2 < best - 1e-9) { best = c2; mosso = true; } else v[k] = prima; }
-  }
+  const { v, partenza } = adatta(h, tot, st, key === 'drammatico' ? .04 : .01, t, m); // partenza: quanto la foto somiglia già allo stile
   return { key, nome: st.nome, dice: st.dice, punti: -partenza + (key === 'classico' ? .01 : 0), valori: { ...Object.fromEntries(HUE.map((n, i) => [n, st.mix[i]])), ...v, grana: 0, viraggio: 0 } };
 }
 
@@ -170,7 +182,7 @@ export function consiglia(px, camera, tipo = '', chiave = '') { // chiave: stile
   else if (v.luci < -5) perche.push(`Luci al ${pc(t.luci)} della foto: le abbasso per tenere il dettaglio.`);
   if (v.ombre > 5) perche.push(`Ombre al ${pc(t.ombre)} della foto: le apro di ${v.ombre}.`);
   if (sc.tipo === 'notte' && v.mezzitoni < -5) perche.push(`Mezzitoni ${v.mezzitoni}: li tengo bassi per conservare l'atmosfera notturna.`);
-  else if (Math.abs(v.mezzitoni) > 5) perche.push(`Mezzitoni ${eRitratto ? (v.mezzitoni > 0 ? 'più chiari, per avvicinarli allo stile' : 'più scuri, per avvicinarli allo stile') : v.mezzitoni > 0 ? 'scuri: li schiarisco' : 'chiari: li scurisco'} (${v.mezzitoni > 0 ? '+' : ''}${v.mezzitoni}).`);
+  else if (Math.abs(v.mezzitoni) > 5) perche.push(`Mezzitoni ${v.mezzitoni > 0 ? 'più chiari' : 'più scuri'}, per avvicinarli ${eRitratto ? 'allo stile' : 'alle foto di riferimento'} (${v.mezzitoni > 0 ? '+' : ''}${v.mezzitoni}).`);
   if (m.iso >= 1600) perche.push(`ISO ${m.iso}: limito ombre e contrasto per non far emergere il rumore.`);
   if (m.ev > 13 && v.luci < 0) perche.push('Dati di scatto da pieno sole: proteggo un po\' di più le luci.');
   if (!m.presenti) perche.push('La foto non ha dati di scatto: il consiglio usa solo l\'immagine.');

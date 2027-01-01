@@ -51,7 +51,7 @@ Un plug-in di PhotoCraft non può leggere da solo l'intera foto e i metadati. L'
 
 L'installatore modifica due voci delle preferenze di PhotoCraft (la cartella dei plug-in) e ne salva prima una copia.
 
-I tre ritratti sono tarati sulle statistiche dei toni di 76 foto della galleria ArtPhotoLimited. Nessuna foto è inclusa.
+I profili sono tarati sulle statistiche dei toni di foto in bianco e nero: 76 ritratti della galleria ArtPhotoLimited, 120 paesaggi, 27 notturne e 146 foto di ogni genere da Pexels. Nessuna foto è inclusa.
 
 ## Casi particolari
 

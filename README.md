@@ -32,6 +32,17 @@ Su Windows puoi anche scaricare lo ZIP (*Code > Download ZIP*), estrarlo e fare 
 4. Scegli un profilo alla voce **consiglio**: i cursori si spostano sui valori calcolati.
 5. Ritocca trascinando i cursori con il mouse e premi OK.
 
+### Miscelare con la maschera
+
+Il filtro non tocca il livello scelto: crea **subito sopra** un livello nuovo **con la sua maschera**. Prima di aprire il filtro, clicca nel pannello Livelli quello che vuoi elaborare. Poi, per miscelare:
+
+- clicca la miniatura della maschera e dipingi di **nero** dove vuoi togliere l'effetto, di **bianco** dove lo vuoi, di **grigio** per dosarlo;
+- cambia l'opacità o il metodo di fusione del livello per dosare tutto insieme.
+
+Con una **selezione** attiva la maschera mostra solo quella parte; puoi allargarla dipingendo di bianco. Il livello nuovo diventa quello attivo: per ripartire dalla foto, riclicca prima il suo livello.
+
+Il livello nuovo arriva aprendo PhotoCraft dall'icona del plug-in; dall'icona normale il filtro si applica direttamente al livello.
+
 Per un risultato modificabile anche dopo, usa le azioni **BN Intelligente** nel pannello Azioni: creano un filtro avanzato, che si riapre con un doppio clic.
 
 | Profilo | Risultato |

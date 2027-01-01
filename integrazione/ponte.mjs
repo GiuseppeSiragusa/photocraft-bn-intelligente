@@ -3,12 +3,13 @@ import { promises as fs } from 'node:fs';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { consiglia } from '../app/analisi.mjs';
+import { insiste, spostaSuLivello } from './livelli.mjs';
 export { collega } from './collega.mjs';
 export const ID = 'it.bnintelligente.filtro', SET = 'BN Intelligente';
 export const STILI = { 'automatico': [''], 'ritratto classico': ['ritratto', 'classico'], 'ritratto drammatico': ['ritratto', 'drammatico'], 'ritratto luminoso': ['ritratto', 'luminoso'], 'paesaggio': ['paesaggio'], 'notte': ['notte'], 'architettura': ['architettura'] };
 
-const dati = n => JSON.parse(readFileSync(new URL('../plugin/' + n, import.meta.url), 'utf8')), STANDARD = dati('stili.json');
-const CURSORI = Object.entries(dati('manifest.json').params).filter(([, p]) => p.type === 'number');
+const dati = n => JSON.parse(readFileSync(new URL('../plugin/' + n, import.meta.url), 'utf8')), STANDARD = dati('stili.json'), MANIFEST = dati('manifest.json');
+const CURSORI = Object.entries(MANIFEST.params).filter(([, p]) => p.type === 'number');
 const intatti = v => CURSORI.every(([k, p]) => (v[k] ?? p.default) === p.default);
 /** Con un profilo scelto i cursori sono correzioni: 0 spostamento = valori standard del profilo. */
 export const correzioni = (stile, v) => Object.fromEntries(CURSORI.map(([k, p]) => [k, Math.max(p.min, Math.min(p.max, (v[k] ?? p.default) - (STANDARD[stile][k] ?? p.default) + p.default))]));
@@ -78,14 +79,21 @@ export async function completa(pc, cartella, a) {
   return r;
 }
 
+/** Dopo un'azione il filtro è sull'oggetto avanzato: lo passa a un livello nuovo con maschera e libera l'originale. */
+async function separa(pc, { livello, index }, nome) {
+  const { layer } = await pc.cmd('layer.duplicate', { layer: livello.id, name: 'BN · ' + nome }); await pc.cmd('layer.smartFilter.delete', { layer: livello.id, index }); await pc.cmd('layer.setProps', { layer: livello.id, name: livello.name });
+  await pc.cmd((await pc.cmd('document.inspect')).hasSelection ? 'layer.layerMask.revealSelection' : 'layer.layerMask.revealAll', { layer }); await pc.cmd('layer.select', { layer });
+}
+
 /** Segue PhotoCraft: un giro di controllo. Nella finestra del filtro sposta i cursori appena cambia lo stile. */
 export function creaSeguito(pc, cartella, log) {
-  let camera = {}, doc = '', finestra = null, fatto = ''; const colori = new Map();
-  return async () => {
+  let camera = {}, doc = '', finestra = null, fatto = '', ultimo = null, attesa = null; const colori = new Map(), sicuro = insiste(pc), chiDi = t => `${t.path ?? ''}|${t.name}|${t.width}x${t.height}`;
+  const giro = async () => {
     const d = ((await pc.chiama('ui.inspect')).dialogs ?? []).at(-1);
     if (d) {
       if (d.key !== 'plugin.run' || d.fields?.id !== ID) return;
-      if (finestra?.id !== d.id) finestra = { id: d.id, stile: null, px: null };
+      if (finestra?.id !== d.id) { finestra = { id: d.id, stile: null, px: null, t: ultimo }; attesa = null; }
+      finestra.campi = Object.fromEntries(Object.keys(MANIFEST.params).filter(k => k in d.fields).map(k => [k, d.fields[k]]));
       const stile = d.fields.consiglio, cambiato = finestra.stile !== null && finestra.stile !== stile;
       if (!(stile in STILI) || (!cambiato && !intatti(d.fields)) || (!cambiato && finestra.stile === stile)) { finestra.stile = stile; return; }
       finestra.stile = stile;
@@ -94,14 +102,23 @@ export function creaSeguito(pc, cartella, log) {
       if (!finestra.px) return;
       const r = calcola(finestra.px, camera, stile);
       for (const [field, value] of Object.entries(r.valori).reverse()) if (d.fields[field] !== value) await pc.chiama('ui.dialog.set', { dialog: d.id, field, value });
-      log(`Finestra del filtro, ${stile}: ${r.nome}\n    ${r.perche.join('\n    ')}`); return;
+      Object.assign(finestra.campi, r.valori); finestra.nome = [stile, r.nome]; log(`Finestra del filtro, ${stile}: ${r.nome}\n    ${r.perche.join('\n    ')}`); return;
     }
-    finestra = null;
-    const t = await pc.cmd('document.inspect').catch(e => { if (/no document|no open/i.test(e.message)) return null; throw e; }); if (!t) return;
-    const chi = `${t.path ?? ''}|${t.name}|${t.width}x${t.height}`; if (chi !== doc) { camera = (await pc.cmd('file.fileInfo').catch(() => ({}))).camera ?? {}; doc = chi; }
+    if (finestra?.t) attesa = { ...finestra, fino: Date.now() + 120000 }; finestra = null;
+    const t = ultimo = await pc.cmd('document.inspect').catch(e => { if (/no document|no open/i.test(e.message)) return null; throw e; }); if (!t) return;
+    const chi = chiDi(t); if (chi !== doc) { camera = (await pc.cmd('file.fileInfo').catch(() => ({}))).camera ?? {}; doc = chi; }
+    if (attesa) {
+      const { t: prima, campi, nome, fino } = attesa; if (chi !== chiDi(prima) || Date.now() > fino) { attesa = null; return; }
+      if (t.revision === prima.revision) { attesa.visto ??= Date.now(); if (Date.now() - attesa.visto > 3000 && !((await pc.chiama('ui.inspect')).jobs ?? []).length) attesa = null; return; } // annullata, oppure PhotoCraft sta ancora applicando
+      attesa = null; if (t.history.at(-1) === MANIFEST.name) {
+        const titolo = campi.consiglio === 'automatico' && nome?.[0] === 'automatico' ? nome[1] : campi.consiglio === 'manuale' ? 'Personalizzato' : campi.consiglio[0].toUpperCase() + campi.consiglio.slice(1);
+        await spostaSuLivello(sicuro, 'BN · ' + titolo, t.hasSelection ? () => sicuro.cmd('plugin.run', { id: ID, params: campi }) : null); log(`${t.name}: livello "BN · ${titolo}" con maschera`); ultimo = await pc.cmd('document.inspect'); return;
+      }
+    }
     const a = inAttesa(t); if (!a) return;
     const segno = x => `${chi}|${a.livello.id}|${a.index}|${a.stile}|${x.revision}`; if (segno(t) === fatto) return;
-    try { const r = await completa(pc, cartella, a); fatto = segno(await pc.cmd('document.inspect')); log(`${t.name}, ${a.stile}: ${r.nome}\n    ${r.perche.join('\n    ')}`); }
+    try { const r = await completa(pc, cartella, a); if (!a.livello.hasMask) await separa(sicuro, a, r.nome); fatto = segno(await pc.cmd('document.inspect')); log(`${t.name}, ${a.stile}: ${r.nome}\n    ${r.perche.join('\n    ')}`); }
     catch (e) { fatto = segno(await pc.cmd('document.inspect').catch(() => t)); log('Consiglio non riuscito: ' + e.message); }
   };
+  return { giro, attento: () => !!finestra };
 }

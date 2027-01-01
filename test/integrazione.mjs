@@ -30,8 +30,10 @@ try {
   await pc.cmd('history.undo'); await z(600);
   await pc.cmd('actions.play', { action: 'BN ritratto drammatico', set: 'BN Intelligente' });
   const l = await fino('azione', async () => { const l = (await pc.cmd('document.inspect')).layers[0]; return l.smartFilters?.[0]?.params.params.consiglio && /^BN · /.test(l.name) && l; }); assert.equal(l.name, 'BN · Ritratto drammatico'); ok('azione: filtro avanzato con valori calcolati');
+} catch (e) {
+  console.log('ERRORE ' + e.stack); try { console.log(readFileSync(path.join(cfg, 'logs', 'photocraft.log'), 'utf8').split('\n').filter(l => !l.includes('app catalog')).slice(-25).join('\n')); } catch {} process.exitCode = 1;
 } finally {
   pc?.chiudi(); if (!finito) { const pid = existsSync(path.join(t, 'pid')) && +readFileSync(path.join(t, 'pid')); if (pid) process.kill(pid); await fino('chiusura assistente', () => finito, 10).catch(() => h.kill()); }
   await z(500); try { rmSync(d, { recursive: true, force: true, maxRetries: 5 }); } catch {}
 }
-ok('assistente chiuso insieme a PhotoCraft'); process.exit(0);
+if (!process.exitCode) ok('assistente chiuso insieme a PhotoCraft'); process.exit();

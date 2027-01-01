@@ -63,7 +63,10 @@ jobs:
         shell: powershell
         env:
           BN_NODE_PROPRIO: 1
-        run: ./install.ps1
+        run: |
+          Start-Transcript "$env:RUNNER_TEMP\registro" | Out-Null
+          try { ./install.ps1 } catch { Write-Host ($_ | Out-String) $_.ScriptStackTrace; Stop-Transcript | Out-Null; exit 1 }
+          Stop-Transcript | Out-Null
       - name: Installa BN Intelligente (Node.js scaricato)
         if: runner.os != 'Windows'
         env:
@@ -81,8 +84,8 @@ jobs:
       - name: Prove con PhotoCraft
         run: |
           x=; [ "$RUNNER_OS" != Linux ] || x="xvfb-run -a -s '-screen 0 1600x1000x24'"
-          eval "$x node test/pagina.mjs"
-          eval "$x node test/integrazione.mjs \"\$ASS\""
+          eval "$x node test/pagina.mjs" 2>&1 | tee "$RUNNER_TEMP/registro"
+          eval "$x node test/integrazione.mjs \"\$ASS\"" 2>&1 | tee "$RUNNER_TEMP/registro"
       - name: Disinstalla (Windows)
         if: runner.os == 'Windows'
         shell: powershell
@@ -94,3 +97,8 @@ jobs:
         run: sh ./install.sh --disinstalla
       - name: Non resta nulla
         run: test ! -e "$ASS"
+      - name: Motivo dell'errore
+        if: failure()
+        run: |
+          [ -f "$RUNNER_TEMP/registro" ] || exit 0
+          echo "::error title=Registro::$(tail -n 60 "$RUNNER_TEMP/registro" | tr -d '\r' | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"

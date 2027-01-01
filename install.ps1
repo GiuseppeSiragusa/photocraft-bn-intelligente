@@ -27,7 +27,7 @@
       if (-not $attesa -or (Get-FileHash "$tmp\node.exe" -Algorithm SHA256).Hash -ne $attesa) { throw 'Il file di Node.js scaricato non e integro.' }
       New-Item -ItemType Directory -Force (Split-Path $nodo) | Out-Null; Copy-Item "$tmp\node.exe" $nodo -Force
     }
-    $env:BN_NODE = $nodo; [Console]::OutputEncoding = [Text.Encoding]::UTF8
+    $env:BN_NODE = $nodo; try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }
     $opz = @(); if ($env:BN_DISINSTALLA) { $opz = @('--disinstalla') }
     & $nodo (Join-Path $src 'plugin\installa.mjs') @opz
     if ($LASTEXITCODE) { throw 'Installazione non riuscita: vedi il messaggio qui sopra.' }

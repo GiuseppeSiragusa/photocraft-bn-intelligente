@@ -17,7 +17,7 @@ const provvisoria = pcraft.tipo === 'flatpak' ? path.join(homedir(), '.var/app',
 const tmp = process.env.BN_PROVA || mkdtempSync(path.join(provvisoria, 'bn-photocraft-')), chiave = path.join(tmp, 'chiave'), scambio = mkdtempSync(path.join(tmp, 'scambio-')); // la chiave la crea PhotoCraft, leggibile solo da questo utente
 for (const g of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(g, () => process.exit(0));
 process.on('exit', () => { try { rmSync(tmp, { recursive: true, force: true }); } catch {} });
-const app = spawn(pcraft.app[0], [...pcraft.app.slice(1), '--control', String(porta), '--control-token-file', chiave, '--automation-read-root', scambio, '--automation-write-root', scambio, ...process.argv.slice(2)], { stdio: 'ignore' });
+const app = spawn(pcraft.app[0], [...pcraft.app.slice(1), '--control', String(porta), '--control-token-file', chiave, '--automation-read-root', scambio, '--automation-write-root', scambio, ...process.argv.slice(2)], { stdio: process.env.BN_PROVA ? ['ignore', 'inherit', 'inherit'] : 'ignore' });
 let pc, segui, aperto = true; app.on('exit', codice => { if (codice === 2) avviso('PhotoCraft non ha accettato il collegamento con l\'assistente. Aprilo dalla sua icona normale: gli stili funzionano con valori standard.'); aperto = false; pc?.chiudi(); setTimeout(() => process.exit(0), 300); }); app.on('error', e => { avviso('Non riesco ad avviare PhotoCraft: ' + e.message); });
 
 if (process.env.BN_PROVA) { writeFileSync(path.join(tmp, 'porta'), String(porta)); writeFileSync(path.join(tmp, 'pid'), String(app.pid)); }

@@ -65,7 +65,7 @@ jobs:
           BN_NODE_PROPRIO: 1
         run: |
           Start-Transcript "$env:RUNNER_TEMP\registro" | Out-Null
-          try { ./install.ps1 } catch { Write-Host ($_ | Out-String) $_.ScriptStackTrace; Stop-Transcript | Out-Null; exit 1 }
+          try { ./install.ps1 } catch { Write-Host ($_ | Out-String) $_.ScriptStackTrace; Stop-Transcript | Out-Null; cmd /c "node plugin\installa.mjs > %RUNNER_TEMP%\registro 2>&1"; exit 1 }
           Stop-Transcript | Out-Null
       - name: Installa BN Intelligente (Node.js scaricato)
         if: runner.os != 'Windows'
@@ -101,4 +101,4 @@ jobs:
         if: failure()
         run: |
           [ -f "$RUNNER_TEMP/registro" ] || exit 0
-          echo "::error title=Registro::$(tail -n 60 "$RUNNER_TEMP/registro" | tr -d '\r' | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+          echo "::error title=Registro::$(grep -v 'app catalog' "$RUNNER_TEMP/registro" | cut -c1-300 | tail -n 30 | tr -d '\r' | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"

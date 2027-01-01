@@ -35,7 +35,7 @@ async function carica(nome, dati) {
 async function salva({ id, valori, formato }) {
   const f = foto.get(String(id)); if (!f) throw new Error('Foto non trovata: ricaricala');
   if (!['jpg', 'tif', 'pcraft'].includes(formato)) throw new Error('Formato non valido');
-  const p = {}; for (const [k, s] of Object.entries(spec.params)) { if (s.type !== 'int') continue; const v = Math.round(Number(valori?.[k] ?? s.default)); if (!Number.isFinite(v)) throw new Error('Valore non valido: ' + k); p[k] = Math.min(s.max, Math.max(s.min, v)); }
+  const p = {}; for (const [k, s] of Object.entries(spec.params)) { if (s.type !== 'number') continue; const v = Math.round(Number(valori?.[k] ?? s.default)); if (!Number.isFinite(v)) throw new Error('Valore non valido: ' + k); p[k] = Math.min(s.max, Math.max(s.min, v)); }
   await fs.mkdir(OUT, { recursive: true });
   let dest, i = 1; do dest = path.join(OUT, `${f.nome}-bn${i > 1 ? '-' + i : ''}.${formato}`); while (i++ && existsSync(dest));
   await cli(['run', f.file, ...passi([['plugin.install', { path: WASM }], ['layer.flattenImage'], ...(f.rgb ? [] : [['image.mode.rgb']]), ...(formato === 'pcraft' ? [['layer.smartObjects.convertToSmartObject']] : []), ['plugin.run', { id: spec.id, params: p }]]), '--out', dest, ...(formato === 'jpg' ? ['--quality', '95'] : [])]);

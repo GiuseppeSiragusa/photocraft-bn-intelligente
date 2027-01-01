@@ -9,10 +9,10 @@ const data = []; const sub = {};
 const put = s => { const at = 1024 + data.length; data.push(...enc.encode(s)); return [at, data.length + 1024 - at]; };
 const [mp, ml] = put(manifest);
 sub.MANIFEST = String((BigInt(ml) << 32n) | BigInt(mp));
-for (const k of [...Object.entries(JSON.parse(manifest).params).filter(([, v]) => v.type === 'int').map(([k]) => k), 'x', 'y']) [sub['K_' + k], sub['L_' + k]] = put(`"${k}":`);
+for (const k of [...Object.entries(JSON.parse(manifest).params).filter(([, v]) => v.type === 'number').map(([k]) => k), 'x', 'y']) [sub['K_' + k], sub['L_' + k]] = put(`"${k}":`);
 // Stili standard: per ogni cursore il valore iniziale e quello dei sei stili poi minimo e massimo (127 = nessuno), un byte con segno ciascuno.
 const stili = JSON.parse(readFileSync(new URL('stili.json', here), 'utf8')), nomi = JSON.parse(manifest).params.consiglio.options.slice(1);
-for (const [k, v] of Object.entries(JSON.parse(manifest).params)) if (v.type === 'int') { sub['R_' + k] = 1024 + data.length; for (const n of [v.default, ...nomi.map(n => stili[n][k] ?? v.default), Math.max(-100, v.min), v.max > 100 ? 127 : v.max]) { if (n < -128 || n > 127) throw Error('stile ' + k); data.push(n & 255); } }
+for (const [k, v] of Object.entries(JSON.parse(manifest).params)) if (v.type === 'number') { sub['R_' + k] = 1024 + data.length; for (const n of [v.default, ...nomi.map(n => stili[n][k] ?? v.default), Math.max(-100, v.min), v.max > 100 ? 127 : v.max]) { if (n < -128 || n > 127) throw Error('stile ' + k); data.push(n & 255); } }
 sub.STILI = nomi.map((n, i) => { const [a, l] = put(`"consiglio":${JSON.stringify(n)}`); return `(if (call $contiene (local.get $p) (local.get $n) (i32.const ${a}) (i32.const ${l})) (then (return (i32.const ${i + 1}))))`; }).join('\n');
 const src = readFileSync(new URL('filtro.wat', here), 'utf8').replace(/;;.*$/gm, '')
   .replace(/@(\w+)/g, (_, k) => { if (!(k in sub)) throw Error('segnaposto ' + k); return sub[k]; });

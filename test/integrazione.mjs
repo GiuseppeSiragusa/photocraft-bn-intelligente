@@ -23,6 +23,7 @@ try {
     const prima = registro.length; await imposta(g, 'consiglio', s); await fino('cursori ' + s, () => registro.slice(prima).includes(`Finestra del filtro, ${s}:`)); const f = (await finestra()).fields;
     visti.add(['rossi', 'gialli', 'blu', 'ombre', 'mezzitoni', 'luci', 'contrasto'].map(k => f[k]).join()); }
   assert.equal(visti.size, 5); ok('cinque profili, cinque serie di cursori diverse');
+  if (process.env.BN_FOTO) writeFileSync(process.env.BN_FOTO, JSON.stringify(await pc.chiama('ui.screenshot', { path: 'finestra.png' }).catch(e => e.message)).slice(0, 300)), existsSync(path.join(sc, 'finestra.png')) && copyFileSync(path.join(sc, 'finestra.png'), process.env.BN_FOTO + '.png');
   await imposta(g, 'ombre', -33); await imposta(g, 'grana', 7); await z(1500); g = await finestra(); assert.deepEqual([g.fields.ombre, g.fields.grana], [-33, 7]); ok('i ritocchi a mano restano');
   await pc.chiama('ui.dialog.confirm', { dialog: g.id }); await fino('conferma', async () => !(await finestra()) && (await pc.cmd('document.inspect')).history.length === 2);
   await pc.chiama('app.save', { path: 'o.ppm', documentSave: false }); const o = leggiPpm(readFileSync(path.join(sc, 'o.ppm'))); for (let i = 0; i < o.length; i += 4) assert(o[i] === o[i + 1] && o[i] === o[i + 2]); ok('la foto è in bianco e nero');

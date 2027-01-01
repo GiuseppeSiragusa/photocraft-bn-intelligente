@@ -10,7 +10,7 @@ export const ID = 'it.bnintelligente.filtro', SET = 'BN Intelligente';
 export const STILI = { 'automatico': [''], 'ritratto classico': ['ritratto', 'classico'], 'ritratto drammatico': ['ritratto', 'drammatico'], 'ritratto luminoso': ['ritratto', 'luminoso'], 'paesaggio': ['paesaggio'], 'notte': ['notte'] };
 
 const dati = n => JSON.parse(readFileSync(new URL('../plugin/' + n, import.meta.url), 'utf8')), STANDARD = dati('stili.json');
-const CURSORI = Object.entries(dati('manifest.json').params).filter(([, p]) => p.type === 'int');
+const CURSORI = Object.entries(dati('manifest.json').params).filter(([, p]) => p.type === 'number');
 const intatti = v => CURSORI.every(([k, p]) => (v[k] ?? p.default) === p.default);
 /** Con un profilo scelto i cursori sono correzioni: 0 spostamento = valori standard del profilo. */
 export const correzioni = (stile, v) => Object.fromEntries(CURSORI.map(([k, p]) => [k, Math.max(p.min, Math.min(p.max, (v[k] ?? p.default) - (STANDARD[stile][k] ?? p.default) + p.default))]));
@@ -46,6 +46,15 @@ export function leggiPpm(b) {
   return o;
 }
 
+/** BMP non compresso (8, 24 o 32 bit) -> RGBA, con lo stesso campionamento di leggiPpm. */
+export function leggiBmp(b) {
+  const dati = b.readUInt32LE(10), w = b.readInt32LE(18), h0 = b.readInt32LE(22), h = Math.abs(h0), by = b.readUInt16LE(28) / 8, riga = Math.ceil(w * by / 4) * 4, tav = 14 + b.readUInt32LE(14);
+  if (b.toString('latin1', 0, 2) !== 'BM' || ![1, 3, 4].includes(by) || ![0, 3].includes(b.readUInt32LE(30))) throw new Error('formato immagine non previsto');
+  const k = Math.max(1, Math.floor(Math.sqrt(w * h / 150000))), o = new Uint8ClampedArray(Math.ceil(w / k) * Math.ceil(h / k) * 4);
+  for (let y = 0, d = 0; y < h; y += k) for (let x = 0; x < w; x += k, d += 4) { let i = dati + (h0 > 0 ? h - 1 - y : y) * riga + x * by; if (by === 1) i = tav + b[i] * 4; o[d] = b[i + 2]; o[d + 1] = b[i + 1]; o[d + 2] = b[i]; o[d + 3] = 255; }
+  return o;
+}
+
 /** Crea le azioni nel pannello Azioni, solo se mancano. Non tocca le altre. */
 export async function creaAzioni(pc) {
   const l = await pc.cmd('actions.list'); if (l.recording) return false;
@@ -75,8 +84,8 @@ export function calcola(px, camera, stile) {
 }
 
 export async function fotografa(pc, cartella) {
-  const file = path.join(cartella, 'analisi.ppm');
-  try { await pc.chiama('app.save', { path: 'analisi.ppm', documentSave: false }); return leggiPpm(await fs.readFile(file)); } finally { await fs.rm(file, { force: true }); }
+  const file = path.join(cartella, 'analisi.bmp');
+  try { await pc.chiama('app.save', { path: 'analisi.bmp', documentSave: false }); return leggiBmp(await fs.readFile(file)); } finally { await fs.rm(file, { force: true }); }
 }
 const aColori = px => { let s = 0; for (let i = 0; i < px.length; i += 4) s += Math.max(px[i], px[i + 1], px[i + 2]) - Math.min(px[i], px[i + 1], px[i + 2]); return s / (px.length / 4) > 1; };
 

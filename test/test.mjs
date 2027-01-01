@@ -15,6 +15,7 @@ for (const [n, v] of Object.entries(stili)) {
   const c = { ...def, rossi: -20, ombre: 30, mezzitoni: -25, contrasto: 5, grana: 9 }; assert.deepEqual([...m.applica(col, 1000, 1, { ...c, ...correzioni(n, c), consiglio: n })], [...m.applica(col, 1000, 1, c)], n + ' con correzioni');
   for (const t of [-100, 100]) { const o = m.applica(rampa, 256, 1, { ...def, consiglio: n, ombre: t, mezzitoni: t, luci: t, contrasto: t }); for (let i = 4; i < 1024; i += 4) assert(o[i] >= o[i - 4]); }
 } ok('ogni profilo cambia la foto da solo; i cursori lo correggono e portano ai valori calcolati');
+assert(Object.entries(m.manifest.params).every(([k, p]) => k === 'consiglio' || p.type === 'number')); assert.deepEqual([...m.applica(rampa, 256, 1, { ...def, ombre: 30.4, rossi: -20.5 })], [...m.applica(rampa, 256, 1, { ...def, ombre: 30, rossi: -20 })]); ok('tutti i valori sono cursori trascinabili e accettano decimali');
 const w = [110, 95, 25, 0, -30, 80], caso = new Uint8ClampedArray(4000).map((_, i) => i % 4 === 3 ? 255 : Math.random() * 256), chiavi = Object.keys(def).slice(1, 7);
 const o = m.applica(caso, 1000, 1, { ...neutri, ...Object.fromEntries(chiavi.map((k, i) => [k, w[i]])) }); for (let i = 0; i < 4000; i += 4) assert(Math.abs(o[i] - 255 * grigio(caso[i] / 255, caso[i + 1] / 255, caso[i + 2] / 255, w)) <= 1); ok('analisi e plug-in miscelano i colori allo stesso modo');
 for (const p of [{ nero: 5, bianco: 90, mezzitoni: -40, ombre: -60, luci: 30, contrasto: 45 }, { nero: 0, bianco: 85, mezzitoni: 55, ombre: 40, luci: -45, contrasto: -10 }]) {

@@ -30,7 +30,7 @@ Su Windows puoi anche scaricare lo ZIP (*Code > Download ZIP*), estrarlo e fare 
 2. Apri una foto a colori.
 3. Menu **Filtro**, tra i plug-in: **Bianco e nero intelligente…**
 4. Scegli un profilo alla voce **consiglio**: i cursori si spostano sui valori calcolati.
-5. Ritocca i cursori e premi OK.
+5. Ritocca trascinando i cursori con il mouse e premi OK.
 
 Per un risultato modificabile anche dopo, usa le azioni **BN Intelligente** nel pannello Azioni: creano un filtro avanzato, che si riapre con un doppio clic.
 
